@@ -182,6 +182,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
 .sec.quiet>summary{color:var(--muted);font-weight:500}
 .sec.quiet>summary::after{color:var(--muted);border-style:dashed}
 .stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+#moveBtn[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
 .viewmode .edit-only{display:none!important}
 .viewbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-size:13px}
 .viewbar span{flex:1 1 20em;min-width:0}
@@ -212,11 +213,12 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
       <div class="bar">
         <div class="chainchip" id="stageChain" hidden><span class="dot" id="stageDot"></span><span class="nm" id="stageName"></span><button type="button" id="stageClear" aria-label="取消選取，顯示所有標記點">×</button></div>
         <span class="sp"></span>
+        <button class="btn edit-only" type="button" id="moveBtn" aria-pressed="false" hidden>移動此標記點</button>
         <button class="btn" type="button" id="lineBtn" aria-pressed="false">連線：關</button>
         <button class="btn edit-only" type="button" id="modeBtn" aria-pressed="false">標記模式：關</button>
       </div>
       <div class="modechip" id="modeChip" hidden><span class="dot" id="modeDot"></span><span id="modeTxt"></span></div>
-      <div class="hint" id="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 標記模式下點擊人體新增標記點 · 直接拖曳標記點可移動位置</div>
+      <div class="hint" id="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 標記模式下點擊人體新增標記點 · 選取標記點後按「移動此標記點」才能移動</div>
       <div class="labels" id="labels" aria-hidden="true"></div>
       <div class="tip" id="tip" hidden></div>
     </section>
@@ -235,7 +237,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
             <button class="btn" type="button" id="f-undo" disabled>復原上次移動</button>
             <button class="btn danger" type="button" id="f-del">刪除此標記點</button>
           </div>
-          <p class="note edit-only">要移動位置，直接在人體上拖曳這個標記點。</p>
+          <p class="note edit-only">要移動位置，請按人體圖右上角的「移動此標記點」，拖曳到新位置（或直接點人體上的新位置），再按「完成移動」定住。</p>
         </form>
       </section>
 
@@ -382,7 +384,7 @@ var state={id:'',name:'',chains:[],points:[],active:null,body:Object.assign({},D
 var ws={sets:[],cur:null};
 var VIEW=(function(){try{var v=new URLSearchParams(location.search).get('view');return v&&/^[A-Za-z0-9]{8,64}$/.test(v)?v:null}catch(e){return null}})();
 function baseUrl(){return location.href.split(/[?#]/)[0]}
-var selectedId=null,addMode=false,customSkin=null,focusChainId=null;
+var selectedId=null,addMode=false,customSkin=null,focusChainId=null,moveMode=false;
 
 var DEFAULT_CHAINS=[
   {id:'post',name:'後側鏈',color:'#2563eb',visible:true},
@@ -840,7 +842,7 @@ function normalizeWs(w){
 function curOf(w){return w.sets.filter(function(s){return s.id===w.cur})[0]||w.sets[0]}
 function showSet(set){
   markers.forEach(function(g,id){removeMarker(id)});
-  state=set;ws.cur=set.id;selectedId=null;lastMove=null;focusChainId=null;
+  state=set;ws.cur=set.id;selectedId=null;lastMove=null;focusChainId=null;moveMode=false;
   applyBody();applyTone();
   state.points.forEach(buildMarker);
   syncBodyUI();renderChains();renderList();renderForm();updateMode();updateLineBtn();renderSets();
@@ -1030,6 +1032,8 @@ function renderForm(){
   var p=pointOf(selectedId);
   $('formEmpty').hidden=!!p;$('info').hidden=!p;
   updateInfoTag();
+  if(!p&&moveMode){moveMode=false;updateMode()}
+  updateMoveBtn();
   if(!p)return;
   refreshSelect();$('f-chain').value=p.chain;
   Object.keys(FIELDS).forEach(function(k){if(document.activeElement!==$(FIELDS[k]))$(FIELDS[k]).value=p[k]||''});
@@ -1063,10 +1067,11 @@ function moveInChain(dir){
 }
 
 function select(id,focus){
+  if(id!==selectedId)moveMode=false;
   selectedId=id;
   var sp=pointOf(id);focusChainId=sp?sp.chain:null;
   markers.forEach(function(g,k){applyMarkerState(k)});
-  renderList();renderForm();
+  renderList();renderForm();updateMode();
   var p=pointOf(id);
   if(p&&focus){
     evalPoint(p,_p,_n);
@@ -1080,11 +1085,25 @@ function updateMode(){
   $('modeBtn').setAttribute('aria-pressed',String(addMode));
   $('modeBtn').textContent='標記模式：'+(addMode?'開':'關');
   stage.classList.toggle('add',addMode);
-  var ch=chainOf(state.active);
-  $('modeChip').hidden=!addMode;
-  if(addMode){$('modeDot').style.background=ch.color;$('modeTxt').textContent='點擊人體，新增到「'+ch.name+'」'}
+  var ch=chainOf(state.active),mp=moveMode?pointOf(selectedId):null;
+  $('modeChip').hidden=!(addMode||mp);
+  if(mp){$('modeDot').style.background=chainOf(mp.chain).color;$('modeTxt').textContent='移動「'+mp.name+'」：拖曳它，或點人體上的新位置；完成後按「完成移動」'}
+  else if(addMode){$('modeDot').style.background=ch.color;$('modeTxt').textContent='點擊人體，新增到「'+ch.name+'」'}
+  updateMoveBtn();
 }
-$('modeBtn').addEventListener('click',function(){addMode=!addMode;updateMode()});
+function updateMoveBtn(){
+  var p=pointOf(selectedId);
+  if(!p)moveMode=false;
+  var b=$('moveBtn');b.hidden=!p||!!VIEW;
+  b.setAttribute('aria-pressed',String(moveMode));
+  b.textContent=moveMode?'完成移動（定住）':'移動此標記點';
+}
+$('modeBtn').addEventListener('click',function(){addMode=!addMode;if(addMode)moveMode=false;updateMode()});
+$('moveBtn').addEventListener('click',function(){
+  if(!pointOf(selectedId))return;
+  moveMode=!moveMode;if(moveMode)addMode=false;
+  updateMode();
+});
 function updateLineBtn(){$('lineBtn').setAttribute('aria-pressed',String(state.lines));$('lineBtn').textContent='連線：'+(state.lines?'開':'關')}
 $('lineBtn').addEventListener('click',function(){state.lines=!state.lines;updateLineBtn();rebuildLines();save()});
 
@@ -1121,14 +1140,14 @@ function endDrag(){
   controls.enabled=true;
   if(drag&&drag.moved){
     lastMove={id:drag.id,tri:drag.prevTri,bary:drag.prevBary};
-    save();renderForm();scheduleLines();msg('已移動標記點。若位置不對，可按「復原上次移動」。');
+    save();renderForm();scheduleLines();
   }
   drag=null;
 }
 stage.addEventListener('pointerdown',function(e){
-  if(VIEW||e.target!==canvas||e.button!==0)return;
+  if(VIEW||!moveMode||e.target!==canvas||e.button!==0)return;
   var h=pickAt(e);
-  if(!h||!h.object.userData.markerId)return;
+  if(!h||h.object.userData.markerId!==selectedId)return;
   var p=pointOf(h.object.userData.markerId);if(!p)return;
   drag={id:p.id,x:e.clientX,y:e.clientY,moved:false,prevTri:p.tri,prevBary:p.bary.slice()};
   controls.enabled=false;
@@ -1150,6 +1169,15 @@ canvas.addEventListener('pointerup',function(e){
   var moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
   if(moved>6||dt>600||e.button!==0)return;
   var h=pickAt(e);
+  if(moveMode){
+    if(!h||h.object.userData.markerId===selectedId)return;
+    if(h.object.userData.markerId){select(h.object.userData.markerId,false);return}
+    var mp=pointOf(selectedId);if(!mp)return;
+    lastMove={id:mp.id,tri:mp.tri,bary:mp.bary.slice()};
+    mp.tri=h.faceIndex;mp.bary=baryFromHit(h);
+    placeMarker(mp);figure.updateMatrixWorld(true);save();renderForm();scheduleLines();
+    return;
+  }
   if(!h){select(null);return}
   if(h.object.userData.markerId){select(h.object.userData.markerId,false);return}
   if(addMode)addPoint(h);else select(null);
@@ -1161,7 +1189,8 @@ canvas.addEventListener('pointermove',function(e){
   requestAnimationFrame(function(){
     hoverBusy=false;
     var h=pickAt(e),tip=$('tip');
-    canvas.style.cursor=(h&&h.object.userData.markerId)?(VIEW?'pointer':'move'):'';
+    var mid=h&&h.object.userData.markerId;
+    canvas.style.cursor=mid?(moveMode&&mid===selectedId?'move':'pointer'):(moveMode?'crosshair':'');
     if(h&&h.object.userData.markerId){
       var p=pointOf(h.object.userData.markerId);
       var r=stage.getBoundingClientRect();
