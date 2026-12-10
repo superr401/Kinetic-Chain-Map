@@ -183,6 +183,14 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
 .sec.quiet>summary::after{color:var(--muted);border-style:dashed}
 .stack{display:flex;flex-direction:column;gap:14px;min-width:0}
 #moveBtn[aria-pressed="true"]{background:var(--danger);border-color:var(--danger);color:#fff}
+#list li{display:flex;align-items:center;gap:2px;border-radius:6px}
+#list li>button:not(.grip){flex:1;min-width:0}
+#list .grip{flex:none;width:28px;height:32px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:transparent;color:var(--muted);cursor:grab;touch-action:none;border-radius:6px;font-size:15px;letter-spacing:-2px}
+#list .grip:hover{background:var(--field);color:var(--ink)}
+#list .grip:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+#list li.dragging{background:var(--surface);outline:2px solid var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.18);position:relative;z-index:2}
+#list li.dragging .grip{cursor:grabbing}
+.orderhint{margin:0 0 6px}
 .viewmode .edit-only{display:none!important}
 .viewbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-size:13px}
 .viewbar span{flex:1 1 20em;min-width:0}
@@ -286,6 +294,7 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
         <div id="descBox" hidden>
           <label class="field"><span>動力鏈簡介</span><textarea id="chainDesc" placeholder="例如：這條動力鏈的走向、相關肌群、常見適應症"></textarea></label>
         </div>
+        <p class="note edit-only orderhint">拖曳左側的 ⋮⋮ 可調整同一條動力鏈的順序，連線會依照這個順序連接。</p>
         <ul id="list"></ul>
       </section>
 
@@ -1101,7 +1110,7 @@ function renderList(){
   var order=state.chains.map(function(c){return c.id});
   list.map(function(p,i){return {p:p,i:i}}).sort(function(a,b){return order.indexOf(a.p.chain)-order.indexOf(b.p.chain)||a.i-b.i}).forEach(function(o){
     var p=o.p,ch=chainOf(p.chain);
-    var li=document.createElement('li');
+    var li=document.createElement('li');li.dataset.id=p.id;li.dataset.chain=p.chain;
     var b=document.createElement('button');b.type='button';
     if(p.id===selectedId)b.setAttribute('aria-current','true');
     if(!ch.visible)b.classList.add('off');
@@ -1110,9 +1119,46 @@ function renderList(){
     var c=document.createElement('span');c.className='ch';c.textContent=ch.name;
     b.append(d,n,c);
     b.addEventListener('click',function(){select(p.id,true)});
-    li.appendChild(b);ul.appendChild(li);
+    var grip=document.createElement('button');grip.type='button';grip.className='grip edit-only';grip.textContent='⋮⋮';
+    grip.setAttribute('aria-label','調整「'+p.name+'」在動力鏈中的順序（可拖曳，或用上下方向鍵）');
+    grip.addEventListener('pointerdown',function(e){if(VIEW||e.button!==0)return;e.preventDefault();listDrag={li:li,chain:p.chain,pid:e.pointerId};li.classList.add('dragging');try{grip.setPointerCapture(e.pointerId)}catch(_){}});
+    grip.addEventListener('pointermove',onListMove);
+    grip.addEventListener('pointerup',endListDrag);grip.addEventListener('pointercancel',endListDrag);
+    grip.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();
+      var ids=state.points.filter(function(q){return q.chain===p.chain}).map(function(q){return q.id}),i=ids.indexOf(p.id),j=i+(e.key==='ArrowUp'?-1:1);
+      if(j<0||j>=ids.length)return;
+      ids[i]=ids[j];ids[j]=p.id;applyChainOrder(p.chain,ids);
+      var g=document.querySelector('#list li[data-id="'+p.id+'"] .grip');if(g)g.focus();
+    });
+    li.append(grip,b);ul.appendChild(li);
   });
   updateCounts();
+}
+var listDrag=null;
+function onListMove(e){
+  if(!listDrag||e.pointerId!==listDrag.pid)return;
+  var ul=$('list'),y=e.clientY,r=ul.getBoundingClientRect();
+  if(y<r.top+24)ul.scrollTop-=8;else if(y>r.bottom-24)ul.scrollTop+=8;
+  var sibs=Array.prototype.filter.call(ul.children,function(x){return x!==listDrag.li&&x.dataset&&x.dataset.chain===listDrag.chain});
+  if(!sibs.length)return;
+  var before=null;
+  for(var i=0;i<sibs.length;i++){var rr=sibs[i].getBoundingClientRect();if(y<rr.top+rr.height/2){before=sibs[i];break}}
+  if(before){if(listDrag.li.nextSibling!==before)ul.insertBefore(listDrag.li,before)}
+  else{var last=sibs[sibs.length-1];if(last.nextSibling!==listDrag.li)ul.insertBefore(listDrag.li,last.nextSibling)}
+}
+function endListDrag(e){
+  if(!listDrag)return;
+  var ch=listDrag.chain;listDrag.li.classList.remove('dragging');listDrag=null;
+  var ids=Array.prototype.filter.call($('list').children,function(x){return x.dataset&&x.dataset.chain===ch}).map(function(x){return x.dataset.id});
+  applyChainOrder(ch,ids);
+}
+function applyChainOrder(ch,ids){
+  var slots=[],byId={},changed=false;
+  state.points.forEach(function(p,i){byId[p.id]=p;if(p.chain===ch)slots.push(i)});
+  if(ids.length===slots.length)slots.forEach(function(si,k){var np=byId[ids[k]];if(np&&state.points[si]!==np){state.points[si]=np;changed=true}});
+  if(changed){scheduleLines();save()}
+  renderList();
 }
 function refreshSelect(){
   var sel=$('f-chain'),cur=sel.value;sel.textContent='';
