@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>動力鏈標注台</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,6 +23,7 @@
   --stage-b:#d6dce4;
   --warn-bg:#fff2cf;
   --warn-ink:#6e4a00;
+  --danger:#c62828;
   --font-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
   --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
   --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
@@ -25,14 +31,16 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#12161c;--surface:#1b2129;--field:#242b35;--ink:#e8ecf1;--muted:#9aa6b4;--line:#323b46;
-    --stage-a:#2b3440;--stage-b:#0f1319;--warn-bg:#3a2f12;--warn-ink:#f1cd7a;color-scheme:dark;
+    --stage-a:#2b3440;--stage-b:#0f1319;--warn-bg:#3a2f12;--warn-ink:#f1cd7a;--danger:#d93a3a;color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
   --bg:#12161c;--surface:#1b2129;--field:#242b35;--ink:#e8ecf1;--muted:#9aa6b4;--line:#323b46;
-  --stage-a:#2b3440;--stage-b:#0f1319;--warn-bg:#3a2f12;--warn-ink:#f1cd7a;color-scheme:dark;
+  --stage-a:#2b3440;--stage-b:#0f1319;--warn-bg:#3a2f12;--warn-ink:#f1cd7a;--danger:#d93a3a;color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
 body{
   background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));
@@ -61,7 +69,8 @@ h1{font-family:var(--font-display);font-size:24px;line-height:1.25;margin:0;text
 .btn:hover{border-color:var(--muted)}
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.btn.danger{color:var(--ink)}
+.btn.danger{color:#fff;background:var(--danger);border-color:var(--danger)}
+.btn.danger:hover{filter:brightness(1.08);border-color:var(--danger)}
 .hint{position:absolute;left:12px;bottom:10px;right:12px;font-size:12px;color:var(--muted);pointer-events:none}
 .modechip{
   position:absolute;left:12px;bottom:34px;display:flex;align-items:center;gap:8px;font-size:13px;background:var(--surface);
@@ -82,7 +91,7 @@ h2 .n{font-family:var(--font-mono);font-weight:400;letter-spacing:0}
 .mini[aria-pressed="false"]{color:var(--muted)}
 .mini:disabled{opacity:.35;cursor:not-allowed}
 .mini:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-input[type=text],select,textarea{
+input[type=text],input[type=password],select,textarea{
   font:inherit;font-size:14px;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:6px;padding:6px 9px;width:100%;min-width:0;
 }
 textarea{resize:vertical;min-height:70px}
@@ -136,51 +145,121 @@ details.howto ol{margin:8px 0 0;padding-left:1.3em;color:var(--ink)}
 details.howto li{margin-bottom:6px}
 .warnbox{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:13px}
 .warnbox p{margin:0 0 8px}
+.chaintag{display:inline-flex;align-items:center;gap:6px;margin-left:10px;font-size:12px;letter-spacing:0;font-weight:500;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:999px;padding:1px 10px 1px 6px;vertical-align:middle}
+.chaintag .dot{width:11px;height:11px}
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:8px;font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:700}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary .n{margin-left:auto;font-family:var(--font-mono);font-weight:400;letter-spacing:0}
+details.fold>summary::after{content:"展開";letter-spacing:0;font-weight:400;font-size:12px;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+details.fold[open]>summary::after{content:"收合"}
+details.fold[open]>summary{margin-bottom:12px}
+details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.subhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;letter-spacing:.1em;color:var(--muted);font-weight:700;margin:14px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.subhead .n{font-family:var(--font-mono);font-weight:400;letter-spacing:0}
+.work{grid-template-areas:"stage side" "below side";grid-template-rows:auto 1fr}
+.work>.stage{grid-area:stage}
+.work>.side{grid-area:side}
+.below{grid-area:below;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;align-items:start;min-width:0}
+@media (max-width:900px){.work{grid-template-areas:"stage" "side" "below";grid-template-rows:auto}}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left-width:4px;border-radius:6px;padding:2px 8px;font-size:12px;line-height:1.4;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:opacity .15s;will-change:transform}
+.lbl.sel{font-weight:700}
+.lbl.behind{opacity:.38}
+@media (prefers-reduced-motion:reduce){.lbl{transition:none}}
+.chainchip{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:60%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:8px;padding:3px 4px 3px 10px;min-height:34px;font-size:14px;font-weight:700}
+.chainchip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chainchip button{font:inherit;font-weight:400;font-size:16px;line-height:1;color:var(--muted);background:transparent;border:0;border-radius:6px;padding:4px 8px;cursor:pointer}
+.chainchip button:hover{color:var(--ink);background:var(--field)}
+.chainchip button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 11px;min-height:30px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chip .dot{width:10px;height:10px}
+.chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#descBox textarea{min-height:84px}
+.sec.quiet{background:transparent;border-style:dashed}
+.sec.quiet>summary{color:var(--muted);font-weight:500}
+.sec.quiet>summary::after{color:var(--muted);border-style:dashed}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.viewmode .edit-only{display:none!important}
+.viewbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--warn-bg);color:var(--warn-ink);border-radius:10px;padding:10px 14px;font-size:13px}
+.viewbar span{flex:1 1 20em;min-width:0}
+.viewbar a{color:inherit}
 .stage .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);background:transparent;pointer-events:none}
 </style>
 
+</head>
+<body>
 <div class="app">
   <header class="top">
     <div>
       <h1>動力鏈標注台</h1>
-      <p class="sub">在 3D 人體表面標記施打點。同一條動力鏈使用同一種顏色，標記點會跟著體型調整，並記錄針具、藥劑、適應症與注意事項。</p>
+      <p class="sub">在 3D 人體表面標記施打點。同一條動力鏈使用同一種顏色，標記點會跟著體型調整，並記錄定位方式、施打注意事項與備註。</p>
     </div>
     <p class="badge">MakeHuman CC0 人體網格 · 示範標記點僅供示意</p>
   </header>
+  <div class="viewbar" id="viewBar" hidden>
+    <span id="viewTxt">正在讀取分享的進度…</span>
+    <button class="mini" type="button" id="viewReload">重新載入最新</button>
+    <a id="viewExit" href="./">離開唯讀模式</a>
+  </div>
 
   <main class="work">
     <section class="stage" id="stage" aria-label="3D 人體模型">
       <canvas id="c"></canvas>
       <div class="loading" id="loading">載入人體模型中…</div>
       <div class="bar">
-        <button class="btn" type="button" data-view="front">正面</button>
-        <button class="btn" type="button" data-view="back">背面</button>
-        <button class="btn" type="button" data-view="left">左側</button>
-        <button class="btn" type="button" data-view="right">右側</button>
+        <div class="chainchip" id="stageChain" hidden><span class="dot" id="stageDot"></span><span class="nm" id="stageName"></span><button type="button" id="stageClear" aria-label="取消選取，顯示所有標記點">×</button></div>
         <span class="sp"></span>
         <button class="btn" type="button" id="lineBtn" aria-pressed="false">連線：關</button>
-        <button class="btn" type="button" id="modeBtn" aria-pressed="false">標記模式：關</button>
+        <button class="btn edit-only" type="button" id="modeBtn" aria-pressed="false">標記模式：關</button>
       </div>
       <div class="modechip" id="modeChip" hidden><span class="dot" id="modeDot"></span><span id="modeTxt"></span></div>
-      <div class="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 標記模式下點擊人體新增標記點 · 直接拖曳標記點可移動位置</div>
+      <div class="hint" id="hint">拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 標記模式下點擊人體新增標記點 · 直接拖曳標記點可移動位置</div>
+      <div class="labels" id="labels" aria-hidden="true"></div>
       <div class="tip" id="tip" hidden></div>
     </section>
 
     <aside class="side">
-      <section class="sec">
-        <h2>方案 <span class="n" id="setCount"></span></h2>
-        <div class="setrow"><select id="setSel" aria-label="選擇方案"></select></div>
-        <div class="row" style="margin-top:0">
-          <input type="text" id="setName" aria-label="方案名稱" maxlength="30">
+      <section class="sec" id="infoSec">
+        <h2><span>施打資訊<span class="chaintag" id="infoTag" hidden><span class="dot" id="infoDot"></span><span id="infoChain"></span></span></span></h2>
+        <p class="empty" id="formEmpty">點選人體上的標記點，或從下方清單選擇，即可查看與編輯施打資訊。</p>
+        <form id="info" hidden>
+          <label class="field"><span>名稱</span><input type="text" id="f-name" maxlength="60"></label>
+          <label class="field"><span>所屬動力鏈</span><select id="f-chain"></select></label>
+          <label class="field"><span>如何定位</span><textarea id="f-locate" placeholder="例如：骨性標記、觸診方式、與周邊結構的相對位置"></textarea></label>
+          <label class="field"><span>施打注意事項<em class="tag">重點</em></span><textarea id="f-notes" placeholder="例如：深淺、角度、觸感、注射劑量"></textarea></label>
+          <label class="field"><span>備註</span><textarea id="f-memo" placeholder="例如：老師口訣、追蹤紀錄"></textarea></label>
+          <div class="row edit-only" style="margin-top:0">
+            <button class="btn" type="button" id="f-undo" disabled>復原上次移動</button>
+            <button class="btn danger" type="button" id="f-del">刪除此標記點</button>
+          </div>
+          <p class="note edit-only">要移動位置，直接在人體上拖曳這個標記點。</p>
+        </form>
+      </section>
+
+      <details class="sec fold" id="projSec" open>
+        <summary>區域專案 <span class="n" id="setCount"></span></summary>
+        <div class="setrow"><select id="setSel" aria-label="選擇區域專案"></select></div>
+        <div class="row edit-only" style="margin-top:0">
+          <input type="text" id="setName" aria-label="區域專案名稱" maxlength="30">
           <button class="mini" type="button" id="setNew">新增</button>
           <button class="mini" type="button" id="setDup">複製</button>
           <button class="mini" type="button" id="setDel">刪除</button>
         </div>
-        <p class="note">每個方案有自己的標記點、動力鏈與人體設定，可依症狀或老師教學分開存放。</p>
-      </section>
+        <div class="subhead">動力鏈 <span class="n">點選圓點選擇標記目標</span></div>
+        <div id="chains"></div>
+        <form class="addrow edit-only" id="addChain">
+          <input type="color" id="newColor" value="#e11d48" aria-label="新動力鏈顏色">
+          <input type="text" id="newName" placeholder="新增動力鏈名稱" aria-label="新動力鏈名稱" maxlength="24">
+          <button class="btn" type="submit">新增</button>
+        </form>
+        <p class="note">每個區域專案有自己的標記點、動力鏈與人體設定，可依身體區域、症狀或老師教學分開存放。</p>
+      </details>
 
-      <section class="sec">
-        <h2>人體設定</h2>
+      <details class="sec fold" id="bodySec">
+        <summary>人體設定 <span class="n" id="bodySummary"></span></summary>
         <div class="slrow"><label for="s-g">性別</label><input type="range" id="s-g" min="0" max="100" step="1"><output id="o-g"></output></div>
         <div class="slrow"><label for="s-h">身高</label><input type="range" id="s-h" min="140" max="195" step="1"><output id="o-h"></output></div>
         <div class="slrow"><label for="s-w">體重</label><input type="range" id="s-w" min="0" max="100" step="1"><output id="o-w"></output></div>
@@ -192,53 +271,23 @@ details.howto li{margin-bottom:6px}
           <button class="mini" type="button" id="bodyReset">還原預設體型</button>
         </div>
         <p class="note">調整體型時，已標記的點會依所在三角面貼回體表，位置跟著移動。皮膚貼圖需符合 MakeHuman 的 UV 配置。</p>
-      </section>
+      </details>
 
-      <section class="sec">
-        <h2>動力鏈 <span class="n" id="chainHint">點選圓點選擇標記目標</span></h2>
-        <div id="chains"></div>
-        <form class="addrow" id="addChain">
-          <input type="color" id="newColor" value="#e11d48" aria-label="新動力鏈顏色">
-          <input type="text" id="newName" placeholder="新增動力鏈名稱" aria-label="新動力鏈名稱" maxlength="24">
-          <button class="btn" type="submit">新增</button>
-        </form>
-      </section>
+    </aside>
 
+    <div class="below">
       <section class="sec">
-        <h2>施打資訊</h2>
-        <p class="empty" id="formEmpty">點選人體上的標記點，或從下方清單選擇，即可查看與編輯施打資訊。</p>
-        <form id="info" hidden>
-          <label class="field"><span>名稱</span><input type="text" id="f-name" maxlength="60"></label>
-          <label class="field"><span>所屬動力鏈</span><select id="f-chain"></select></label>
-          <div class="grid2">
-            <label class="field"><span>針具</span><input type="text" id="f-needle" placeholder="規格、長度"></label>
-            <label class="field"><span>藥劑</span><input type="text" id="f-drug" placeholder="藥名、劑量"></label>
-          </div>
-          <label class="field"><span>適應症</span><input type="text" id="f-ind" placeholder="例如：症狀或診斷"></label>
-          <div class="grid2">
-            <label class="field"><span>施打深度</span><input type="text" id="f-depth" placeholder="例如：淺層、肌肉層"></label>
-            <label class="field"><span>進針角度</span><input type="text" id="f-angle" placeholder="例如：垂直、斜向"></label>
-          </div>
-          <label class="field"><span>施打注意事項<em class="tag">重點</em></span><textarea id="f-notes" placeholder="鄰近神經血管、禁忌、施打前後確認事項"></textarea></label>
-          <label class="field"><span>備註</span><textarea id="f-memo" placeholder="老師口訣、手感、追蹤紀錄"></textarea></label>
-          <p class="pos" id="f-pos"></p>
-          <div class="row" style="margin-top:0">
-            <button class="btn" type="button" id="f-up">在鏈中上移</button>
-            <button class="btn" type="button" id="f-down">在鏈中下移</button>
-            <button class="btn" type="button" id="f-undo" disabled>復原上次移動</button>
-            <button class="btn danger" type="button" id="f-del">刪除此標記點</button>
-          </div>
-          <p class="note">要移動位置，直接在人體上拖曳這個標記點。連線依照鏈內順序連接。</p>
-        </form>
-      </section>
-
-      <section class="sec">
-        <h2>標記點 <span class="n" id="count"></span></h2>
+        <h2><span id="panelTitle">所有標記點</span> <span class="n" id="count"></span></h2>
+        <div class="chips" id="chainChips" role="group" aria-label="選擇動力鏈"></div>
+        <div id="descBox" hidden>
+          <label class="field"><span>動力鏈簡介</span><textarea id="chainDesc" placeholder="例如：這條動力鏈的走向、相關肌群、常見適應症"></textarea></label>
+        </div>
         <ul id="list"></ul>
       </section>
 
-      <section class="sec">
-        <h2>GitHub 同步 <span class="n" id="syncState">未連線</span></h2>
+      <div class="stack">
+      <details class="sec fold quiet edit-only" id="syncSec">
+        <summary>GitHub 同步 <span class="n" id="syncState">未連線</span></summary>
         <div id="syncOff">
           <label class="field"><span>GitHub 存取權杖</span><input type="password" id="syncToken" autocomplete="off" spellcheck="false" placeholder="貼上你建立的權杖"></label>
           <label class="check"><input type="checkbox" id="syncRemember" checked>在這台裝置記住權杖</label>
@@ -263,6 +312,9 @@ details.howto li{margin-bottom:6px}
             <button class="btn" type="button" id="syncPull">從 GitHub 讀取</button>
             <button class="btn" type="button" id="syncOut">中斷連線</button>
           </div>
+          <label class="field" style="margin-top:12px"><span>唯讀分享連結（給老師）</span><input type="text" id="shareLink" readonly></label>
+          <div class="row" style="margin-top:0"><button class="btn" type="button" id="shareCopy">複製連結</button></div>
+          <p class="note">對方打開就能看到你最新儲存的進度，不需要權杖，也無法修改。拿到連結的人都能看，請只傳給信任的人。</p>
           <div class="warnbox" id="syncConflict" hidden>
             <p>雲端與這台裝置的資料不一致，已暫停自動儲存。要以哪一邊為準？另一邊的修改會被覆蓋。</p>
             <div class="row" style="margin-top:0">
@@ -273,21 +325,22 @@ details.howto li{margin-bottom:6px}
         </div>
         <p class="msg" id="syncMsg" role="status" aria-live="polite"></p>
         <p class="note">資料存在你帳號下的「隱藏」Gist，不會出現在搜尋或公開頁面，但知道網址的人都能開啟，請勿放入可辨識病人的資料。權杖只送往 GitHub，不會傳給其他地方。</p>
-      </section>
+      </details>
 
-      <section class="sec">
-        <h2>資料備份</h2>
+      <details class="sec fold quiet" id="backupSec">
+        <summary>資料備份 <span class="n"></span></summary>
         <textarea id="json" aria-label="標記資料 JSON" placeholder="按「複製 JSON」產生目前資料；要還原時把 JSON 貼在這裡再按「載入」。"></textarea>
         <div class="row">
           <button class="btn" type="button" id="exp">複製 JSON</button>
-          <button class="btn" type="button" id="imp">載入</button>
-          <button class="btn" type="button" id="reset">還原示範資料</button>
+          <button class="btn edit-only" type="button" id="imp">載入</button>
+          <button class="btn edit-only" type="button" id="reset">還原示範資料</button>
         </div>
         <p class="note">此頁面無法直接下載檔案。請按「複製 JSON」後貼到記事本保存。瀏覽器也會在這台裝置自動暫存。</p>
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
         <p class="credit">人體網格取自 MakeHuman 社群的 CC0 素材（<a href="https://github.com/makehumancommunity/makehuman" target="_blank" rel="noopener">github.com/makehumancommunity/makehuman</a>），採用亞洲成年人體型目標。皮膚質感為程式即時產生，非照片貼圖。</p>
-      </section>
-    </aside>
+      </details>
+      </div>
+    </div>
   </main>
 
   <p class="foot">本工具用於教學與筆記記錄。體表位置會隨體型改變，臨床施打請依解剖圖譜、老師指導與實際觸診判斷。</p>
@@ -327,7 +380,9 @@ var uid=function(){return Math.random().toString(36).slice(2,9)};
 var DEFAULT_BODY={g:100,h:172,w:50,m:50,t:28};
 var state={id:'',name:'',chains:[],points:[],active:null,body:Object.assign({},DEFAULT_BODY),lines:false};
 var ws={sets:[],cur:null};
-var selectedId=null,addMode=false,customSkin=null;
+var VIEW=(function(){try{var v=new URLSearchParams(location.search).get('view');return v&&/^[A-Za-z0-9]{8,64}$/.test(v)?v:null}catch(e){return null}})();
+function baseUrl(){return location.href.split(/[?#]/)[0]}
+var selectedId=null,addMode=false,customSkin=null,focusChainId=null;
 
 var DEFAULT_CHAINS=[
   {id:'post',name:'後側鏈',color:'#2563eb',visible:true},
@@ -336,7 +391,10 @@ var DEFAULT_CHAINS=[
   {id:'spi',name:'螺旋鏈',color:'#7c3aed',visible:true},
   {id:'arm',name:'上肢鏈',color:'#0891b2',visible:true}
 ];
-var NOTE_DEMO='示範文字：在此記錄鄰近神經、血管、禁忌與施打前確認事項。';
+var NOTE_DEMO='示範文字：深淺、角度、觸感、注射劑量。';
+var LOCATE_DEMO='示範文字：骨性標記、觸診方式與相對位置。';
+var OLD_DEMO={'示範針具':1,'示範藥劑':1,'示範適應症':1};
+var LEGACY=[['needle','針具'],['drug','藥劑'],['indication','適應症'],['depth','施打深度'],['angle','進針角度']];
 /* x,y as fractions of body height (feet 0, head top 1); view: f = from front, b = from back, s = from the figure's left side (+x) */
 var SEEDS=[
   {n:'豎脊肌（腰段）',c:'post',x:0.03,y:0.60,v:'b'},
@@ -575,7 +633,7 @@ function placeAll(){state.points.forEach(placeMarker);figure.updateMatrixWorld(t
 function applyMarkerState(id){
   var g=markers.get(id),p=pointOf(id);if(!g||!p)return;
   g.visible=chainOf(p.chain).visible;
-  var s=id===selectedId?1.7:1;
+  var fc=focusedChain(),s=id===selectedId?1.7:(fc&&fc===p.chain?1.3:1);
   g.userData.dot.scale.setScalar(s);g.userData.halo.scale.setScalar(s);
 }
 function pickList(){
@@ -626,6 +684,52 @@ function rebuildLines(){
 }
 function scheduleLines(){clearTimeout(lineTimer);lineTimer=setTimeout(rebuildLines,350)}
 
+/* ================= chain name labels ================= */
+var labelEls=[],lastOcc=0,_lw=new THREE.Vector3(),_ln=new THREE.Vector3(),occRay=new THREE.Raycaster();
+function focusedChain(){
+  var p=pointOf(selectedId);if(p)return p.chain;
+  if(focusChainId&&state.chains.some(function(c){return c.id===focusChainId}))return focusChainId;
+  return null;
+}
+function refreshHighlight(){
+  markers.forEach(function(g,k){applyMarkerState(k)});
+  buildLabels();
+  var fc=focusedChain(),chip=$('stageChain');
+  chip.hidden=!fc;
+  if(fc){var ch=chainOf(fc);$('stageDot').style.background=ch.color;chip.style.borderLeftColor=ch.color;$('stageName').textContent=ch.name}
+}
+function buildLabels(){
+  var box=$('labels');box.textContent='';labelEls=[];
+  var fc=focusedChain();if(!fc)return;
+  var ch=chainOf(fc);if(!ch.visible)return;
+  state.points.forEach(function(p){
+    if(p.chain!==fc)return;
+    var el=document.createElement('div');el.className='lbl'+(p.id===selectedId?' sel':'');
+    el.style.borderLeftColor=ch.color;el.textContent=p.name;
+    box.appendChild(el);labelEls.push({el:el,p:p});
+  });
+  lastOcc=0;
+}
+function positionLabels(){
+  if(!labelEls.length)return;
+  var w=stage.clientWidth,h=stage.clientHeight,now=performance.now(),occ=now-lastOcc>150;
+  if(occ)lastOcc=now;
+  labelEls.forEach(function(o){
+    evalPoint(o.p,_lw,_ln);
+    _lw.addScaledVector(_ln,0.075);figure.localToWorld(_lw);
+    var dist=camera.position.distanceTo(_lw),v=_lw.clone().project(camera);
+    if(v.z>1||v.z<-1){o.el.hidden=true;return}
+    o.el.hidden=false;
+    var x=(v.x+1)/2*w,y=(1-v.y)/2*h;
+    o.el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-125%)';
+    if(occ){
+      occRay.set(camera.position,_lw.clone().sub(camera.position).normalize());
+      var hit=occRay.intersectObject(bodyMesh,false)[0];
+      o.el.classList.toggle('behind',!!hit&&hit.distance<dist-0.02);
+    }
+  });
+}
+
 /* ================= camera moves ================= */
 var tween=null;
 function flyTo(camPos,target,dur){
@@ -649,6 +753,7 @@ function loop(){
   }
   controls.update();
   renderer.render(scene,camera);
+  positionLabels();
 }
 function resize(){
   var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
@@ -659,7 +764,7 @@ resize();
 
 /* ================= data ================= */
 var saveTimer=null,localVer=0;
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(ws))}catch(e){}}
+function persist(){if(VIEW)return;try{localStorage.setItem(KEY,JSON.stringify(ws))}catch(e){}}
 function save(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(persist,150);
@@ -671,21 +776,23 @@ function normalize(s){
   var sb=s.body||{};
   out.body={g:clampNum(sb.g,0,100,DEFAULT_BODY.g),h:clampNum(sb.h,140,195,DEFAULT_BODY.h),w:clampNum(sb.w,0,100,DEFAULT_BODY.w),m:clampNum(sb.m,0,100,DEFAULT_BODY.m),t:clampNum(sb.t,0,100,DEFAULT_BODY.t)};
   s.chains.forEach(function(c){
-    out.chains.push({id:String(c.id||uid()),name:String(c.name||'未命名'),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#888888',visible:c.visible!==false});
+    out.chains.push({id:String(c.id||uid()),name:String(c.name||'未命名'),color:/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#888888',visible:c.visible!==false,desc:typeof c.desc==='string'?c.desc.slice(0,4000):''});
   });
   if(!out.chains.length)out.chains=JSON.parse(JSON.stringify(DEFAULT_CHAINS));
   var ids=out.chains.map(function(c){return c.id});
   var f=function(v){return typeof v==='string'?v:''};
   s.points.forEach(function(p){
     if(!Number.isInteger(p.tri)||p.tri<0||p.tri>=NT||!Array.isArray(p.bary)||p.bary.length!==3)return;
+    var notes=f(p.notes);
+    var extra=LEGACY.filter(function(l){return f(p[l[0]])&&!OLD_DEMO[p[l[0]]]}).map(function(l){return l[1]+'：'+p[l[0]]});
+    if(extra.length)notes=(notes?notes+'\n':'')+extra.join('\n');
     out.points.push({
       id:String(p.id||uid()),name:f(p.name)||'標記點',chain:ids.indexOf(p.chain)>=0?p.chain:ids[0],
-      tri:p.tri,bary:p.bary.map(Number),needle:f(p.needle),drug:f(p.drug),indication:f(p.indication),
-      depth:f(p.depth),angle:f(p.angle),notes:f(p.notes),memo:f(p.memo)
+      tri:p.tri,bary:p.bary.map(Number),locate:f(p.locate),notes:notes,memo:f(p.memo)
     });
   });
   out.active=ids.indexOf(s.active)>=0?s.active:ids[0];
-  out.id=String(s.id||uid());out.name=String(s.name||'預設方案').slice(0,30);
+  out.id=String(s.id||uid());out.name=String(s.name||'預設專案').slice(0,30);if(out.name==='預設方案')out.name='預設專案';
   return out;
 }
 var raycaster=new THREE.Raycaster(),_tri=new THREE.Vector3();
@@ -705,7 +812,7 @@ function seedPoints(){
     else{o=new THREE.Vector3(2,s.y*H,0.0);d=new THREE.Vector3(-1,0,0)}
     raycaster.set(o,d);
     var h=raycaster.intersectObject(bodyMesh,false)[0];if(!h){console.log('SEED MISS '+s.n);return}
-    pts.push({id:uid(),name:s.n,chain:s.c,tri:h.faceIndex,bary:baryFromHit(h),needle:'示範針具',drug:'示範藥劑',indication:'示範適應症',depth:'',angle:'',notes:NOTE_DEMO,memo:''});
+    pts.push({id:uid(),name:s.n,chain:s.c,tri:h.faceIndex,bary:baryFromHit(h),locate:LOCATE_DEMO,notes:NOTE_DEMO,memo:''});
   });
   return pts;
 }
@@ -725,7 +832,7 @@ function normalizeWs(w){
   (Array.isArray(w.sets)?w.sets:[]).forEach(function(s){
     if(s&&Array.isArray(s.chains)&&Array.isArray(s.points))out.sets.push(normalize(s));
   });
-  if(!out.sets.length)out.sets.push(normalize(blankSet('預設方案')));
+  if(!out.sets.length)out.sets.push(normalize(blankSet('預設專案')));
   var seen={};out.sets.forEach(function(s){while(seen[s.id])s.id=uid();seen[s.id]=1});
   out.cur=seen[w.cur]?w.cur:out.sets[0].id;
   return out;
@@ -733,7 +840,7 @@ function normalizeWs(w){
 function curOf(w){return w.sets.filter(function(s){return s.id===w.cur})[0]||w.sets[0]}
 function showSet(set){
   markers.forEach(function(g,id){removeMarker(id)});
-  state=set;ws.cur=set.id;selectedId=null;lastMove=null;
+  state=set;ws.cur=set.id;selectedId=null;lastMove=null;focusChainId=null;
   applyBody();applyTone();
   state.points.forEach(buildMarker);
   syncBodyUI();renderChains();renderList();renderForm();updateMode();updateLineBtn();renderSets();
@@ -746,7 +853,7 @@ function loadSaved(){
   }catch(e){}
   try{
     var s=JSON.parse(localStorage.getItem(OLD_KEY));
-    if(s&&Array.isArray(s.chains)&&s.chains.length&&Array.isArray(s.points)){s.name='預設方案';return normalizeWs({sets:[s]})}
+    if(s&&Array.isArray(s.chains)&&s.chains.length&&Array.isArray(s.points)){s.name='預設專案';return normalizeWs({sets:[s]})}
   }catch(e){}
   return null;
 }
@@ -759,14 +866,18 @@ function fmtBody(k,v){
   if(k==='t')return v;
   return v<35?'低':v>65?'高':'標準';
 }
+function updateBodySummary(){
+  var g=state.body.g;$('bodySummary').textContent=(g<=5?'女':g>=95?'男':'中性')+' · '+state.body.h+' cm';
+}
 function syncBodyUI(){
   bodyKeys.forEach(function(k){$('s-'+k).value=state.body[k];$('o-'+k).textContent=fmtBody(k,state.body[k])});
+  updateBodySummary();
   $('s-t').disabled=!!customSkin;
 }
 var bodyBusy=false;
 bodyKeys.forEach(function(k){
   $('s-'+k).addEventListener('input',function(){
-    state.body[k]=Number($('s-'+k).value);$('o-'+k).textContent=fmtBody(k,state.body[k]);
+    state.body[k]=Number($('s-'+k).value);$('o-'+k).textContent=fmtBody(k,state.body[k]);updateBodySummary();
     if(k==='t'){applyTone();save();return}
     if(bodyBusy)return;
     bodyBusy=true;
@@ -811,10 +922,10 @@ function renderChains(){
     colr.addEventListener('input',function(){
       c.color=colr.value;
       state.points.forEach(function(p){if(p.chain===c.id)buildMarker(p)});
-      renderList();updateMode();scheduleLines();save();
+      renderList();updateMode();updateInfoTag();scheduleLines();save();
     });
     var nm=document.createElement('input');nm.type='text';nm.value=c.name;nm.maxLength=24;nm.setAttribute('aria-label','動力鏈名稱');
-    nm.addEventListener('input',function(){c.name=nm.value||'未命名';refreshSelect();renderList();updateMode();save()});
+    nm.addEventListener('input',function(){c.name=nm.value||'未命名';refreshSelect();renderList();updateMode();updateInfoTag();save()});
     var cnt=document.createElement('span');cnt.className='cnt';cnt.setAttribute('data-cnt',c.id);
     var eye=document.createElement('button');eye.type='button';eye.className='mini';
     eye.setAttribute('aria-pressed',String(c.visible));eye.textContent=c.visible?'顯示':'隱藏';
@@ -828,8 +939,10 @@ function renderChains(){
     del.addEventListener('click',function(){
       state.chains=state.chains.filter(function(x){return x.id!==c.id});
       if(state.active===c.id)state.active=state.chains[0].id;
-      renderChains();refreshSelect();updateMode();save();
+      if(focusChainId===c.id)focusChainId=null;
+      renderChains();refreshSelect();renderList();updateMode();save();
     });
+    if(VIEW){colr.disabled=true;nm.readOnly=true;del.hidden=true}
     row.append(r,colr,nm,cnt,eye,del);box.appendChild(row);
   });
   updateCounts();
@@ -842,24 +955,50 @@ function updateCounts(){
     var del=el&&el.parentNode.lastChild;
     if(del)del.disabled=n>0||state.chains.length<2;
   });
-  $('count').textContent=state.points.length+' 點';
+  var fc=focusedChain();
+  $('count').textContent=(fc?state.points.filter(function(p){return p.chain===fc}).length:state.points.length)+' 點';
 }
 $('addChain').addEventListener('submit',function(e){
   e.preventDefault();
   var name=$('newName').value.trim();if(!name)return;
-  var c={id:uid(),name:name,color:$('newColor').value,visible:true};
+  var c={id:uid(),name:name,color:$('newColor').value,visible:true,desc:''};
   state.chains.push(c);state.active=c.id;$('newName').value='';
-  renderChains();refreshSelect();updateMode();save();
+  renderChains();refreshSelect();renderList();updateMode();save();
 });
 
 /* ================= UI: list + form ================= */
+function renderChips(fc){
+  var box=$('chainChips');box.textContent='';
+  function chip(label,color,pressed,onClick){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.setAttribute('aria-pressed',String(pressed));
+    if(color){var d=document.createElement('span');d.className='dot';d.style.background=color;b.appendChild(d)}
+    b.appendChild(document.createTextNode(label));b.addEventListener('click',onClick);box.appendChild(b);
+  }
+  chip('所有標記點',null,!fc,function(){focusChain(null)});
+  state.chains.forEach(function(c){chip(c.name,c.color,fc===c.id,function(){focusChain(c.id)})});
+}
+function focusChain(id){
+  focusChainId=id;
+  var p=pointOf(selectedId);
+  if(p&&p.chain!==id)selectedId=null;
+  renderList();renderForm();
+}
 function renderList(){
+  refreshHighlight();
+  var fc=focusedChain(),fch=fc?chainOf(fc):null;
+  renderChips(fc);
+  $('panelTitle').textContent=fch?fch.name+' 的標記點':'所有標記點';
+  $('descBox').hidden=!fch;
+  if(fch&&document.activeElement!==$('chainDesc'))$('chainDesc').value=fch.desc||'';
   var ul=$('list');ul.textContent='';
-  if(!state.points.length){
-    var li=document.createElement('li');li.className='empty';li.textContent='尚無標記點。開啟標記模式後，點擊人體表面即可新增。';ul.appendChild(li);updateCounts();return;
+  var list=fc?state.points.filter(function(p){return p.chain===fc}):state.points;
+  if(!list.length){
+    var li=document.createElement('li');li.className='empty';
+    li.textContent=fc?'這條動力鏈還沒有標記點。開啟標記模式並選擇這條鏈，點擊人體即可新增。':'尚無標記點。開啟標記模式後，點擊人體表面即可新增。';
+    ul.appendChild(li);updateCounts();return;
   }
   var order=state.chains.map(function(c){return c.id});
-  state.points.map(function(p,i){return {p:p,i:i}}).sort(function(a,b){return order.indexOf(a.p.chain)-order.indexOf(b.p.chain)||a.i-b.i}).forEach(function(o){
+  list.map(function(p,i){return {p:p,i:i}}).sort(function(a,b){return order.indexOf(a.p.chain)-order.indexOf(b.p.chain)||a.i-b.i}).forEach(function(o){
     var p=o.p,ch=chainOf(p.chain);
     var li=document.createElement('li');
     var b=document.createElement('button');b.type='button';
@@ -879,18 +1018,23 @@ function refreshSelect(){
   state.chains.forEach(function(c){var o=document.createElement('option');o.value=c.id;o.textContent=c.name;sel.appendChild(o)});
   var p=pointOf(selectedId);if(p)sel.value=p.chain;else if(cur)sel.value=cur;
 }
-var FIELDS={name:'f-name',needle:'f-needle',drug:'f-drug',indication:'f-ind',depth:'f-depth',angle:'f-angle',notes:'f-notes',memo:'f-memo'};
+var FIELDS={name:'f-name',locate:'f-locate',notes:'f-notes',memo:'f-memo'};
 var lastMove=null;
+function updateInfoTag(){
+  var p=pointOf(selectedId);
+  $('infoTag').hidden=!p;
+  if(!p)return;
+  var ch=chainOf(p.chain);$('infoDot').style.background=ch.color;$('infoChain').textContent=ch.name;
+}
 function renderForm(){
   var p=pointOf(selectedId);
   $('formEmpty').hidden=!!p;$('info').hidden=!p;
+  updateInfoTag();
   if(!p)return;
   refreshSelect();$('f-chain').value=p.chain;
   Object.keys(FIELDS).forEach(function(k){if(document.activeElement!==$(FIELDS[k]))$(FIELDS[k]).value=p[k]||''});
   $('f-undo').disabled=!(lastMove&&lastMove.id===p.id);
-  evalPoint(p,_p,_n);
-  var sc=figure.scale.x,hcm=(_p.y-bodyMeasure.minY)*sc*100,xcm=_p.x*sc*100;
-  $('f-pos').textContent='體表位置：離地 '+hcm.toFixed(1)+' cm，距正中線 '+Math.abs(xcm).toFixed(1)+' cm（'+(Math.abs(xcm)<0.5?'中線':xcm>0?'人體左側':'人體右側')+'）';
+  refreshHighlight();
 }
 Object.keys(FIELDS).forEach(function(k){
   $(FIELDS[k]).addEventListener('input',function(){
@@ -907,7 +1051,7 @@ $('f-chain').addEventListener('change',function(){
 $('f-del').addEventListener('click',function(){
   var p=pointOf(selectedId);if(!p)return;
   state.points=state.points.filter(function(x){return x.id!==p.id});
-  removeMarker(p.id);selectedId=null;renderList();renderForm();scheduleLines();save();
+  removeMarker(p.id);selectedId=null;focusChainId=p.chain;renderList();renderForm();scheduleLines();save();
 });
 function moveInChain(dir){
   var p=pointOf(selectedId);if(!p)return;
@@ -917,11 +1061,10 @@ function moveInChain(dir){
   var a=idxs[pos],b=idxs[to],t=state.points[a];state.points[a]=state.points[b];state.points[b]=t;
   renderList();scheduleLines();save();
 }
-$('f-up').addEventListener('click',function(){moveInChain(-1)});
-$('f-down').addEventListener('click',function(){moveInChain(1)});
 
 function select(id,focus){
   selectedId=id;
+  var sp=pointOf(id);focusChainId=sp?sp.chain:null;
   markers.forEach(function(g,k){applyMarkerState(k)});
   renderList();renderForm();
   var p=pointOf(id);
@@ -954,7 +1097,7 @@ function pickAt(e){setRay(e);return raycaster.intersectObjects(pickList(),false)
 function bodyHit(e){setRay(e);return raycaster.intersectObject(bodyMesh,false)[0]||null}
 function addPoint(h){
   var p={id:uid(),name:'新標記點 '+(state.points.length+1),chain:state.active,tri:h.faceIndex,bary:baryFromHit(h),
-    needle:'',drug:'',indication:'',depth:'',angle:'',notes:'',memo:''};
+    locate:'',notes:'',memo:''};
   state.points.push(p);buildMarker(p);select(p.id,false);scheduleLines();save();
   setTimeout(function(){var f=$('f-name');if(f){f.focus();f.select()}},0);
 }
@@ -983,7 +1126,7 @@ function endDrag(){
   drag=null;
 }
 stage.addEventListener('pointerdown',function(e){
-  if(e.target!==canvas||e.button!==0)return;
+  if(VIEW||e.target!==canvas||e.button!==0)return;
   var h=pickAt(e);
   if(!h||!h.object.userData.markerId)return;
   var p=pointOf(h.object.userData.markerId);if(!p)return;
@@ -1018,7 +1161,7 @@ canvas.addEventListener('pointermove',function(e){
   requestAnimationFrame(function(){
     hoverBusy=false;
     var h=pickAt(e),tip=$('tip');
-    canvas.style.cursor=(h&&h.object.userData.markerId)?'move':'';
+    canvas.style.cursor=(h&&h.object.userData.markerId)?(VIEW?'pointer':'move'):'';
     if(h&&h.object.userData.markerId){
       var p=pointOf(h.object.userData.markerId);
       var r=stage.getBoundingClientRect();
@@ -1029,13 +1172,26 @@ canvas.addEventListener('pointermove',function(e){
 });
 canvas.addEventListener('pointerleave',function(){$('tip').hidden=true});
 
+$('chainDesc').addEventListener('input',function(){
+  var fc=focusedChain();if(!fc)return;
+  chainOf(fc).desc=$('chainDesc').value.slice(0,4000);save();
+});
+$('stageClear').addEventListener('click',function(){select(null)});
+
+/* body panel open/closed is a per-viewer convenience */
+['bodySec','projSec','syncSec','backupSec'].forEach(function(id){
+  var el=$(id),k='kinetic-chain-ui-'+id;
+  try{var v=localStorage.getItem(k);if(v==='open')el.open=true;else if(v==='closed')el.open=false}catch(e){}
+  el.addEventListener('toggle',function(){try{localStorage.setItem(k,el.open?'open':'closed')}catch(e){}});
+});
+
 /* ================= sets (方案) ================= */
 function renderSets(){
   var sel=$('setSel');sel.textContent='';
   ws.sets.forEach(function(s){var o=document.createElement('option');o.value=s.id;o.textContent=s.name;sel.appendChild(o)});
   sel.value=ws.cur;
   if(document.activeElement!==$('setName'))$('setName').value=state.name;
-  $('setCount').textContent=ws.sets.length+' 組';
+  $('setCount').textContent=state.name+' · 共 '+ws.sets.length+' 個';
   $('setDel').disabled=ws.sets.length<2;
 }
 $('setSel').addEventListener('change',function(){
@@ -1043,12 +1199,13 @@ $('setSel').addEventListener('change',function(){
   if(s){showSet(s);persist()}
 });
 $('setName').addEventListener('input',function(){
-  state.name=$('setName').value.slice(0,30)||'未命名方案';
+  state.name=$('setName').value.slice(0,30)||'未命名專案';
   var o=$('setSel').querySelector('option[value="'+state.id+'"]');if(o)o.textContent=state.name;
+  $('setCount').textContent=state.name+' · 共 '+ws.sets.length+' 個';
   save();
 });
 $('setNew').addEventListener('click',function(){
-  var s=normalize(blankSet('新方案 '+(ws.sets.length+1)));
+  var s=normalize(blankSet('新專案 '+(ws.sets.length+1)));
   ws.sets.push(s);showSet(s);save();
   $('setName').focus();$('setName').select();
 });
@@ -1070,7 +1227,7 @@ function msg(t){$('msg').textContent=t}
 function wsPayload(){return {app:'kinetic-chain-annotator',v:3,model:'makehuman-asian-young-v1',savedAt:new Date().toISOString(),cur:ws.cur,sets:ws.sets}}
 $('exp').addEventListener('click',function(){
   var ta=$('json');ta.value=JSON.stringify(wsPayload(),null,1);
-  var done=function(){msg('已複製 JSON（含全部方案），請貼到記事本保存。')};
+  var done=function(){msg('已複製 JSON（含全部區域專案），請貼到記事本保存。')};
   var fail=function(){ta.focus();ta.select();msg('請手動複製上方文字（Ctrl+C）。')};
   try{navigator.clipboard.writeText(ta.value).then(done,fail)}catch(e){fail()}
 });
@@ -1078,16 +1235,16 @@ $('imp').addEventListener('click',function(){
   try{
     var s=JSON.parse($('json').value);
     if(s&&Array.isArray(s.sets)){
-      ws=normalizeWs(s);showSet(curOf(ws));persist();save();msg('已載入 '+ws.sets.length+' 組方案，取代原有的全部方案。');
+      ws=normalizeWs(s);showSet(curOf(ws));persist();save();msg('已載入 '+ws.sets.length+' 個區域專案，取代原有的全部專案。');
     }else if(s&&Array.isArray(s.chains)&&Array.isArray(s.points)){
-      s.id=uid();s.name=s.name||'匯入的方案';var n=normalize(s);ws.sets.push(n);showSet(n);save();msg('已把這份資料加入為新方案。');
+      s.id=uid();s.name=s.name||'匯入的專案';var n=normalize(s);ws.sets.push(n);showSet(n);save();msg('已把這份資料加入為新的區域專案。');
     }else throw new Error('格式不符');
   }catch(e){msg('無法載入：請確認貼上的是完整 JSON。舊版（簡化人體）的資料不相容。')}
 });
 $('reset').addEventListener('click',function(){
   var n=normalize(Object.assign(seedState(),{id:state.id,name:state.name}));
   state.chains=n.chains;state.points=n.points;state.active=n.active;state.body=n.body;state.lines=n.lines;
-  showSet(state);save();msg('已還原這個方案的示範資料。');
+  showSet(state);save();msg('已還原這個專案的示範資料。');
 });
 
 /* ================= GitHub Gist sync ================= */
@@ -1118,7 +1275,9 @@ function renderSync(){
   $('syncOff').hidden=on;$('syncOn').hidden=!on;
   $('syncAuto').checked=sync.auto;$('syncRemember').checked=sync.remember;
   $('gistId').textContent=sync.gistId||'';
+  $('shareLink').value=sync.gistId?baseUrl()+'?view='+sync.gistId:'';
   $('syncConflict').hidden=!(on&&sync.conflict);
+  if(on&&sync.conflict)$('syncSec').open=true;
   var st='未連線';
   if(on)st=sync.conflict?'需要選擇':sync.busy?'同步中…':sync.err?'同步失敗':sync.dirty?'有未儲存的修改':'已同步';
   $('syncState').textContent=st;
@@ -1140,7 +1299,7 @@ function ghErr(e){
   return (e&&e.message)||'發生未知錯誤。';
 }
 function markDirty(){
-  if(!connected())return;
+  if(VIEW||!connected())return;
   sync.dirty=true;saveSync();renderSync();scheduleAuto();
 }
 function scheduleAuto(){
@@ -1185,7 +1344,7 @@ function pull(){
     if(ws.sets.some(function(s){return s.id===keep}))ws.cur=keep;
     sync.remoteUpdated=g.updated_at;sync.dirty=false;sync.conflict=false;
     showSet(curOf(ws));persist();
-    smsg('已從 GitHub 讀取（'+ws.sets.length+' 組方案）。');
+    smsg('已從 GitHub 讀取（'+ws.sets.length+' 個區域專案）。');
   }).catch(function(e){
     sync.err=true;smsg(e instanceof SyntaxError?'資料格式不符。':ghErr(e));
   }).then(function(){sync.busy=false;saveSync();renderSync()});
@@ -1216,7 +1375,7 @@ $('syncConnect').addEventListener('click',function(){
     }else{
       return createGist().then(function(c){
         sync.gistId=c.id;sync.remoteUpdated=c.updated_at;sync.dirty=false;sync.conflict=false;
-        smsg('已建立隱藏 Gist，並儲存目前的全部方案。');
+        smsg('已建立隱藏 Gist，並儲存目前的全部區域專案。');
       });
     }
   }).catch(function(e){sync.token='';sync.gistId='';sync.err=true;smsg(ghErr(e))})
@@ -1267,16 +1426,65 @@ function startupSync(){
   }).catch(function(e){sync.busy=false;sync.err=true;smsg(ghErr(e));renderSync()});
 }
 
+$('shareCopy').addEventListener('click',function(){
+  var el=$('shareLink');if(!el.value)return;
+  var fail=function(){el.focus();el.select();smsg('請手動複製上方連結（Ctrl+C）。')};
+  try{navigator.clipboard.writeText(el.value).then(function(){smsg('已複製唯讀分享連結，可以傳給老師了。')},fail)}catch(e){fail()}
+});
+
+/* ================= read-only view (?view=GistID) ================= */
+function enterView(){
+  document.body.classList.add('viewmode');
+  $('viewBar').hidden=false;$('viewExit').href=baseUrl();
+  $('hint').textContent='拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 點選標記點查看施打資訊';
+  Object.keys(FIELDS).forEach(function(k){$(FIELDS[k]).readOnly=true});
+  $('f-chain').disabled=true;
+  $('chainDesc').readOnly=true;$('chainDesc').placeholder='（尚無簡介）';
+  $('json').placeholder='按「複製 JSON」可以取得這份分享資料的副本。';
+  $('viewReload').addEventListener('click',loadView);
+}
+function loadView(){
+  $('viewTxt').textContent='正在讀取分享的進度…';
+  fetch(GH+'/gists/'+VIEW,{headers:{'Accept':'application/vnd.github+json'}}).then(function(r){
+    if(r.status===404)throw new Error('找不到這份分享資料。連結可能有誤，或擁有者已刪除。');
+    if(r.status===403||r.status===429)throw new Error('GitHub 讀取次數暫時達到上限（每小時約 60 次），請稍後再試。');
+    if(!r.ok)throw new Error('GitHub 回應錯誤（'+r.status+'）。');
+    return r.json();
+  }).then(function(g){
+    var f=g.files&&g.files[FNAME];
+    if(!f)throw new Error('這個連結不是動力鏈標注台的分享資料。');
+    if(f.truncated)throw new Error('資料檔過大，無法讀取。');
+    var w=JSON.parse(f.content);
+    if(!w||!Array.isArray(w.sets))throw new Error('資料格式不符。');
+    var keep=ws.cur;
+    ws=normalizeWs(w);
+    if(ws.sets.some(function(s){return s.id===keep}))ws.cur=keep;
+    showSet(curOf(ws));
+    $('viewTxt').textContent='唯讀模式：正在檢視分享的進度（更新於 '+new Date(g.updated_at).toLocaleString()+'，共 '+ws.sets.length+' 個區域專案）。可以旋轉與查看，修改不會被儲存。';
+  }).catch(function(e){
+    $('viewTxt').textContent=e instanceof SyntaxError?'資料格式不符。':e instanceof TypeError?'無法連線到 GitHub，請檢查網路後按「重新載入最新」。':e.message;
+  });
+}
+
 /* ================= boot ================= */
-var saved=loadSaved();
-if(saved){ws=saved}
-else{var s0=seedState();s0.name='預設方案';ws=normalizeWs({sets:[s0]})}
-showSet(curOf(ws));
-if(!saved)persist();
-loadSync();renderSync();startupSync();
+if(VIEW){
+  enterView();
+  ws=normalizeWs({sets:[blankSet('讀取中…')]});showSet(curOf(ws));
+  loadView();
+}else{
+  var saved=loadSaved();
+  if(saved){ws=saved}
+  else{var s0=seedState();s0.name='預設專案';ws=normalizeWs({sets:[s0]})}
+  showSet(curOf(ws));
+  if(!saved)persist();
+  loadSync();renderSync();startupSync();
+}
 $('newColor').value='#e11d48';
 $('loading').remove();
 camera.position.copy(viewPos(VIEWS.front));controls.target.copy(viewTarget());controls.update();
 loop();
 })();
 </script>
+
+</body>
+</html>
