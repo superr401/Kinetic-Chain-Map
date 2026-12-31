@@ -211,7 +211,6 @@ details.fold>summary:focus-visible{outline:2px solid var(--ink);outline-offset:3
   <div class="viewbar" id="viewBar" hidden>
     <span id="viewTxt">正在讀取分享的進度…</span>
     <button class="mini" type="button" id="viewReload">重新載入最新</button>
-    <a id="viewExit" href="./">離開唯讀模式</a>
   </div>
 
   <main class="work">
@@ -1614,7 +1613,7 @@ $('shareCopy').addEventListener('click',function(){
 /* ================= read-only view (?view=GistID) ================= */
 function enterView(){
   document.body.classList.add('viewmode');
-  $('viewBar').hidden=false;$('viewExit').href=baseUrl();
+  $('viewBar').hidden=false;
   $('hint').textContent='拖曳旋轉 · 滾輪或雙指縮放 · 右鍵或雙指拖移平移 · 點選標記點查看施打資訊';
   Object.keys(FIELDS).forEach(function(k){$(FIELDS[k]).readOnly=true});
   $('f-chain').disabled=true;
